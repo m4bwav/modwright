@@ -6,7 +6,8 @@
   mw.py restore <backup> [--verify]                 copy back (or only check hashes)
   mw.py proof <install> --mod NAME [--log FILE]     loader log: loaded / errored / not-seen
   mw.py publish-prep workshop|thunderstore <dir> ... write the upload file; never uploads
-Exit codes: 0 ok, 1 check failed (proof not loaded, hash mismatch), 2 anti-cheat present
+  mw.py source-align <map.vmf> --models DIR         Source props vs the clip brushes under them
+Exit codes: 0 ok, 1 check failed (proof not loaded, hash mismatch, prop misaligned), 2 anti-cheat present
 (stop gate), 3 bad path or input.
 """
 import argparse
@@ -251,6 +252,187 @@ def publish_prep(kind, folder, **kw):
             "note": "Prepared only. Upload needs the owner's login and explicit go-ahead."}
 
 
+def _vmf_tree(text):
+    """Parse VMF/KeyValues text into nested [(key, value-or-list)] lists."""
+    toks = re.findall(r'"((?:[^"\\]|\\.)*)"|([{}])|([^\s{}"]+)', re.sub(r"//[^\n]*", "", text))
+    stack, cur, key = [], [], None
+    for q, br, bare in toks:
+        if br == "{":
+            node = []
+            cur.append((key, node))
+            stack.append(cur)
+            cur, key = node, None
+        elif br == "}":
+            cur, key = stack.pop(), None
+        else:
+            tok = q if q or bare == "" else bare
+            if key is None:
+                key = tok
+            else:
+                cur.append((key, tok))
+                key = None
+    return cur
+
+
+def _kv(node, k, default=None):
+    return next((v for kk, v in node if kk == k and isinstance(v, str)), default)
+
+
+def _brush(solid):
+    """A VMF solid as outward half-spaces (n, d) with n.p <= d, plus its materials."""
+    planes, mats = [], set()
+    for k, side in solid:
+        if k != "side":
+            continue
+        p = [tuple(map(float, t.split())) for t in re.findall(r"\(([^)]+)\)", _kv(side, "plane", ""))]
+        if len(p) == 3:
+            planes.append(p)
+            mats.add((_kv(side, "material") or "").lower())
+    if not planes:
+        return None
+    pts = [q for pl in planes for q in pl]
+    c = [sum(q[i] for q in pts) / len(pts) for i in range(3)]
+    out = []
+    for a, b, cc in planes:
+        u = [b[i] - a[i] for i in range(3)]
+        v = [cc[i] - a[i] for i in range(3)]
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+        ln = sum(x * x for x in n) ** 0.5
+        if ln == 0:
+            continue
+        n = [x / ln for x in n]
+        d = sum(n[i] * a[i] for i in range(3))
+        if sum(n[i] * c[i] for i in range(3)) > d:   # orient so the brush centre is inside
+            n, d = [-x for x in n], -d
+        out.append((n, d))
+    xs, ys, zs = zip(*pts)
+    return {"planes": out, "mats": mats, "box": (min(xs), min(ys), min(zs), max(xs), max(ys), max(zs))}
+
+
+def _brush_top(b, x, y):
+    lo, hi = -1e9, 1e9
+    for n, d in b["planes"]:
+        r = d - n[0] * x - n[1] * y
+        if abs(n[2]) < 1e-6:
+            if r < -1e-3:
+                return None
+        elif n[2] > 0:
+            hi = min(hi, r / n[2])
+        else:
+            lo = max(lo, r / n[2])
+    return hi if hi >= lo - 1e-3 and hi < 1e8 else None
+
+
+def _angle_matrix(pitch, yaw, roll):
+    """Source AngleMatrix: columns are the prop's forward (+x), left (+y) and up (+z) in world space."""
+    import math
+    sp, cp = math.sin(math.radians(pitch)), math.cos(math.radians(pitch))
+    sy, cy = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+    sr, cr = math.sin(math.radians(roll)), math.cos(math.radians(roll))
+    return [[cp * cy, sr * sp * cy - cr * sy, cr * sp * cy + sr * sy],
+            [cp * sy, sr * sp * sy + cr * cy, cr * sp * sy - sr * cy],
+            [-sp, sr * cp, cr * cp]]
+
+
+def _vvd_vertices(path):
+    import struct
+    d = Path(path).read_bytes()
+    if d[:4] != b"IDSV":
+        raise ValueError(f"not a VVD file: {path}")
+    start, tang = struct.unpack_from("<i", d, 56)[0], struct.unpack_from("<i", d, 60)[0]
+    n = ((tang if tang > start else len(d)) - start) // 48
+    return [struct.unpack_from("<3f", d, start + 48 * i + 16) for i in range(n)]
+
+
+def _plane_fit(pts):
+    """Least-squares z = a*x + b*y + c; returns (a, b, c) or None if degenerate."""
+    n = len(pts)
+    if n < 3:
+        return None
+    sx = sum(p[0] for p in pts) / n
+    sy = sum(p[1] for p in pts) / n
+    sz = sum(p[2] for p in pts) / n
+    xx = sum((p[0] - sx) ** 2 for p in pts)
+    yy = sum((p[1] - sy) ** 2 for p in pts)
+    xy = sum((p[0] - sx) * (p[1] - sy) for p in pts)
+    xz = sum((p[0] - sx) * (p[2] - sz) for p in pts)
+    yz = sum((p[1] - sy) * (p[2] - sz) for p in pts)
+    det = xx * yy - xy * xy
+    if abs(det) < 1e-6:
+        return None
+    a = (xz * yy - yz * xy) / det
+    b = (yz * xx - xz * xy) / det
+    return a, b, sz - a * sx - b * sy
+
+
+def _unit2(g):
+    n = (g[0] ** 2 + g[1] ** 2) ** .5 or 1
+    return f"{g[0] / n:+.2f} {g[1] / n:+.2f}"
+
+
+def source_align(vmf, models, clip_re=r"clip", min_slope=0.05):
+    """Check that each prop over a sloped clip brush slopes the same way in world space.
+    Catches props placed with the wrong yaw (a mirrored escalator or ramp you ride through the air)."""
+    tree = _vmf_tree(Path(vmf).read_text(encoding="utf-8", errors="replace"))
+    brushes, props = [], []
+    for k, node in tree:
+        if not isinstance(node, list):
+            continue
+        if k == "world" or (k == "entity" and not (_kv(node, "classname") or "").startswith("prop_")):
+            brushes += [b for kk, s in node if kk == "solid" and isinstance(s, list) for b in [_brush(s)] if b]
+        elif k == "entity":
+            props.append(node)
+    clips = [b for b in brushes if any(re.search(clip_re, m, re.IGNORECASE) for m in b["mats"])]
+    roots = [Path(m) for m in models]
+    cache, results, missing = {}, [], set()
+    for e in props:
+        mdl = (_kv(e, "model") or "").replace("\\", "/")
+        if not mdl.endswith(".mdl"):
+            continue
+        if mdl not in cache:
+            rel = mdl[:-4] + ".vvd"
+            hit = next((r / rel for r in roots if (r / rel).is_file()), None)
+            cache[mdl] = _vvd_vertices(hit) if hit else None
+        if cache[mdl] is None:
+            missing.add(mdl)
+            continue
+        o = [float(x) for x in (_kv(e, "origin") or "0 0 0").split()]
+        ang = [float(x) for x in (_kv(e, "angles") or "0 0 0").split()]
+        m = _angle_matrix(*ang)
+        world = [tuple(o[i] + sum(m[i][j] * v[j] for j in range(3)) for i in range(3)) for v in cache[mdl]]
+        xs, ys, zs = zip(*world)
+        pbox = (min(xs), min(ys), max(xs), max(ys))
+        for b in clips:
+            bx = b["box"]
+            ox0, oy0, ox1, oy1 = max(pbox[0], bx[0]), max(pbox[1], bx[1]), min(pbox[2], bx[3]), min(pbox[3], bx[4])
+            if ox1 - ox0 < 16 or oy1 - oy0 < 16 or not (bx[2] - 64 < max(zs) and min(zs) < bx[5] + 64):
+                continue
+            samp = [(ox0 + (ox1 - ox0) * (i + .5) / 8, oy0 + (oy1 - oy0) * (j + .5) / 8) for i in range(8) for j in range(8)]
+            top = [(x, y, z) for x, y in samp for z in [_brush_top(b, x, y)] if z is not None]
+            cf = _plane_fit(top)
+            pf = _plane_fit([p for p in world if ox0 <= p[0] <= ox1 and oy0 <= p[1] <= oy1])
+            if not cf or not pf or max(abs(cf[0]), abs(cf[1]), abs(pf[0]), abs(pf[1])) < min_slope:
+                continue
+            gc, gp = (cf[0], cf[1]), (pf[0], pf[1])
+            lc, lp = (gc[0] ** 2 + gc[1] ** 2) ** .5, (gp[0] ** 2 + gp[1] ** 2) ** .5
+            cos = (gc[0] * gp[0] + gc[1] * gp[1]) / (lc * lp) if lc and lp else 0.0
+            verdict = ("aligned" if cos > 0.9 and 0.5 < lp / lc < 2 else "flipped" if cos < -0.9 else "misaligned")
+            results.append({"model": mdl, "origin": _kv(e, "origin"), "angles": _kv(e, "angles") or "0 0 0",
+                            "clip_box": [round(v) for v in bx], "verdict": verdict, "cos": round(cos, 3),
+                            "prop_climbs_toward": _unit2(gp), "clip_climbs_toward": _unit2(gc),
+                            "prop_slope": round(lp, 3), "clip_slope": round(lc, 3),
+                            "model_axes_in_world": {ax: " ".join(f"{m[i][c]:+.0f}" for i in range(3))
+                                                    for c, ax in enumerate(("+x", "+y", "+z"))}})
+    bad = [r for r in results if r["verdict"] != "aligned"]
+    out = {"vmf": str(vmf), "props_checked": len(results), "bad": len(bad), "pairs": results}
+    if missing:
+        out["no_vvd"] = sorted(missing)
+    if bad:
+        out["fix"] = ("A flipped prop needs yaw + 180; a misaligned one needs its yaw recomputed from "
+                      "model_axes_in_world. Compiled models are not SMD space: studiomdl turns SMD +x to model +y.")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="mw.py", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -275,8 +457,16 @@ def main(argv=None):
               "changenote", "version", "url"):
         q.add_argument("--" + o)
     q.add_argument("--dep", action="append", dest="deps")
+    al = sub.add_parser("source-align", help="Source maps: do props slope the same way as the clips under them?")
+    al.add_argument("vmf")
+    al.add_argument("--models", action="append", required=True,
+                    help="folder holding models/... with compiled .vvd files (repeatable)")
+    al.add_argument("--clip", default="clip", help="regex for the walkable proxy brush material")
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "source-align":
+            res = source_align(a.vmf, a.models, a.clip)
+            return _out(res, 1 if res["bad"] else 0)
         if a.cmd == "backup":
             return _out(backup(a.out, a.paths, a.build), 0)
         if a.cmd == "restore":
