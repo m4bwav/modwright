@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4 (2026-11-28)
+- SKILL.md step 9: how Garry's Mod Workshop tags are set (addon.json type and tags) and how to check them after a publish; a map missing from the Map filter on Most Recent is usually buried, not untagged.
+
 ## 0.1.3 (2026-11-28)
 - New `mw.py source-align <vmf> --models DIR`: for Source maps, reads each prop's compiled `.vvd`, places it with Source's AngleMatrix and checks it slopes the same way as the clip brushes under it (aligned, flipped, misaligned; exit 1 on any bad pair). Found all four escalators in gm_penn_modern mirrored against their clip ramps (yaw 90 used where 270 was right).
 - SKILL.md: section on matching props to their collision, with the studiomdl axis rule.
