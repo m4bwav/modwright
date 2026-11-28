@@ -154,5 +154,46 @@ class Safety(unittest.TestCase):
         self.assertEqual(r["missing"], ["icon.png"])
 
 
+class SourceAlign(unittest.TestCase):
+    """A ramp prop compiled to climb model +y over a clip wedge climbing world +x: yaw 270 lines
+    them up, yaw 90 is the mirrored escalator you ride through the air."""
+
+    WEDGE = (((-100, -50, 0), (100, -50, 0), (100, 50, 0)),
+             ((-100, -50, 0), (100, -50, 100), (100, 50, 100)),
+             ((100, -50, 0), (100, 50, 0), (100, 50, 100)),
+             ((-100, -50, 0), (100, -50, 0), (100, -50, 100)),
+             ((-100, 50, 0), (100, 50, 0), (100, 50, 100)))
+
+    def run_align(self, yaw):
+        import struct
+        verts = [(x, y, (y + 100) / 2) for x in (-50, 0, 50) for y in range(-100, 101, 25)]
+        body = b"".join(bytes(16) + struct.pack("<8f", *v, 0, 0, 1, 0, 0) for v in verts)
+        head = b"IDSV" + struct.pack("<3i8i3i", 4, 0, 1, len(verts), *[0] * 7, 0, 64, 64)
+        head += struct.pack("<i", 64 + len(body))
+        def plane(pl):
+            return " ".join(f"({p[0]} {p[1]} {p[2]})" for p in pl)
+
+        sides = "".join(f'side\n{{\n"plane" "{plane(pl)}"\n"material" "TOOLS/TOOLSPLAYERCLIP"\n}}\n' for pl in self.WEDGE)
+        vmf = (f'world\n{{\n"classname" "worldspawn"\nsolid\n{{\n{sides}}}\n}}\nentity\n{{\n"classname" "prop_static"\n'
+               f'"origin" "0 0 0"\n"angles" "0 {yaw} 0"\n"model" "models/t/ramp.mdl"\n}}\n')
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "models/t").mkdir(parents=True)
+            (Path(d) / "models/t/ramp.vvd").write_bytes(head + body)
+            (Path(d) / "m.vmf").write_text(vmf)
+            return mw.source_align(Path(d) / "m.vmf", [d])
+
+    def test_aligned_yaw(self):
+        r = self.run_align(270)
+        self.assertEqual((r["props_checked"], r["bad"]), (1, 0), r)
+
+    def test_mirrored_yaw_is_flipped(self):
+        r = self.run_align(90)
+        self.assertEqual(r["pairs"][0]["verdict"], "flipped", r)
+        self.assertIn("fix", r)
+
+    def test_quarter_turn_is_misaligned(self):
+        self.assertEqual(self.run_align(0)["pairs"][0]["verdict"], "misaligned")
+
+
 if __name__ == "__main__":
     unittest.main()

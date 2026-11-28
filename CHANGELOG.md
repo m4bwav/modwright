@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 (2026-11-28)
+- New `mw.py source-align <vmf> --models DIR`: for Source maps, reads each prop's compiled `.vvd`, places it with Source's AngleMatrix and checks it slopes the same way as the clip brushes under it (aligned, flipped, misaligned; exit 1 on any bad pair). Found all four escalators in gm_penn_modern mirrored against their clip ramps (yaw 90 used where 270 was right).
+- SKILL.md: section on matching props to their collision, with the studiomdl axis rule.
+
 ## 0.1.2 (2026-11-24)
 - SKILL.md step 9: when a mod is republished, update the description, screenshots and previews, videos, change note, changelog, version, README, wiki and release with it, and report each. Garry's Mod gmad/gmpublish route and a Steamworks UGC updater for what gmpublish cannot set.
 - README: link the People Playground portal kit as a worked example, so readers can see a full run from scan to Workshop.
