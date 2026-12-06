@@ -15,6 +15,8 @@ Not for Minecraft (minewright), Roblox (roblox-agent) or MADNESS Project Nexus (
 
 ## Install
 
+New to this? Start with [Getting started](https://github.com/m4bwav/modwright/wiki/Getting-Started): it walks through installing Python and the plugin, step by step per OS.
+
 In Claude Code:
 
 ```
@@ -22,7 +24,7 @@ In Claude Code:
 /plugin install modwright@modwright
 ```
 
-Or copy `skills/modwright` into your own plugin. Needs Python 3.9+ (standard library only).
+Or copy `skills/modwright` into your own plugin. Needs [Python 3.9+](https://github.com/m4bwav/modwright/wiki/Install-Python) (standard library only).
 
 ## Use
 
