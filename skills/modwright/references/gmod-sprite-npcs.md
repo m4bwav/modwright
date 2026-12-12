@@ -26,3 +26,17 @@ Read this before making sprite enemies or allies for Garry's Mod. Learned 2026-1
 2. `mw.py gmod-sprite-npc spec.json garrysmod/addons/<addon> --clean` checks frame names, gaps, views, squareness and alpha, then writes the shared base (spawn rise, chase, melee on the hit frame, hurt flinch with a cooldown, death, fade, wander), one file per NPC, spawn icons and `addon.json`. It uses HL2 zombie sounds, so no audio ships.
 3. Launch `gmod.exe -condebug -windowed +maxplayers 1 +map gm_construct` directly. Steam's `-applaunch` with arguments can stop at a confirmation dialog. Then run `mw.py proof <GarrysMod> --mod <addon>`. The generated autorun prints `[<addon>] ... loaded N nextbots`.
 4. **Test without clicking.** Use a separate local harness addon gated by a `data/<name>.txt` flag. Its server autorun spawns NPCs in front of the player on `PlayerInitialSpawn`, logs `GetSpriteAnim()`, `GetSpriteFrame()` and health every 0.1 s, damages one and kills one, and calls `ply:ConCommand("jpeg")` for screenshots. Other addons' pop-up windows can cover the first screenshots. Move the harness out of `addons/` afterwards.
+5. Stopping the test: `gmod.exe` starts several `gmod_win64.exe`. Record the PIDs before launch, and after the harness logs its done line stop only the new ones. Never stop every copy, since the user may be playing. If a copy is already running, a second one will not start and the log stays empty, so check `tasklist` first.
+
+## Methods proved on Pixel Horde (2026-12-12, all self-tested)
+
+The spec's per-NPC `lua` field holds extra Lua for each NPC file. All of the following goes through it, with no change to the shared base.
+- **Blood:** `ENT:OnTraceAttack` plays `util.Effect("BloodImpact")` at the hit point and puts a `Blood` decal on the wall 160 units along the shot (brush only) or on the floor below. Only traced hits (bullets, melee) call it. `TakeDamageInfo` and explosions do not, so a harness has to fire real bullets (`ply:FireBullets`) to test it.
+- **Special moves by temperament:** leap (`RangeAttackRange` plus DrGBase `self:Leap(enemy, 420)`, strike on landing), a roar on first sight followed by a run speed-up (`OnUpdateSpeed`), a random trip while chasing, a dance at patrol points. Give each a cooldown kept in `self`.
+- **Ranged enemy:** `DrGBase.CreateProjectile` + `AimProjectile` (a bugbait model, 800 speed). On impact, decals and a timed damage puddle (`util.BlastDamage` per tick, allies spared).
+- **Exploder:** swell frames, then an explosion effect, decals, `util.ScreenShake` and `util.BlastDamage`, both when next to the target and on death. The blast hurts other NPCs too, which is intended.
+- **Own sounds:** set `OnSpawn/Idle/Damage/DeathSounds` per NPC, and ship mono 44.1 kHz 16-bit WAV under `sound/<addon>/`. Log `EntityEmitSound` in the harness to prove each one played. The base's HL2 `OnDamageSounds` can still fire now and then, so override it as well.
+- **Scale:** `mw.py` derives the collision height from `height`. A 2x boss gets a box over 400 units tall that snags on ceilings and doors. Cap it separately from the sprite scale.
+- **Navmesh:** gm_construct, gm_grand_central and gm_penn_station ship one. Other maps need `sv_cheats 1; nav_generate`.
+- **Sprite cut-outs:** if the art was rendered on a coloured background, gate every cut with pixelwright `pxw.py holes CUT --source UNCUT` before building frames. A colour cut close to skin tones bit see-through holes in every face, and this showed only in game.
+
