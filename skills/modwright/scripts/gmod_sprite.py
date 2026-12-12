@@ -177,6 +177,29 @@ end
 
 AddCSLuaFile()
 DrGBase.AddNextbot(ENT)
+
+-- Falls and corpses stand on the floor found by a trace, not on GetPos(): DrGBase draws an upright quad from
+-- GetPos(), a dying nextbot can sink, and a body lying along the frame's bottom row ended up half under the floor.
+if CLIENT then
+	function ENT:DrawTranslucent()
+		local anim = self:GetSpriteAnim()
+		if not (anim:sub(1, 5) == "death" or anim:sub(1, 4) == "dead") then return baseclass.Get("drgbase_nextbot_sprite").DrawTranslucent(self) end
+		if not self:ShouldDraw() then return end
+		local dir = self:SpriteAnim4Dir(anim) and string.lower(self:CalcPosDirection(EyePos(), false)) .. "_" or ""
+		local mat = DrGBase.Material(self:GetSpriteFolder() .. dir .. anim .. self:GetSpriteFrame() .. ".png")
+		if mat:IsError() then return end
+		local p = self:GetPos()
+		local tr = util.TraceLine({{start = p + Vector(0, 0, 32), endpos = p - Vector(0, 0, 64), filter = self, mask = MASK_SOLID_BRUSHONLY}})
+		local z = tr.Hit and math.max(tr.HitPos.z, p.z) or p.z
+		local h = self:Height()
+		local pos = Vector(p.x, p.y, z + h / 2 + 1)
+		local n = EyePos() - pos; n.z = 0; n:Normalize()
+		local l = render.GetLightColor(pos); local k = math.Clamp((l.x + l.y + l.z) / 3, 0, 1)
+		local c = self:GetColor()
+		render.SetMaterial(mat)
+		render.DrawQuadEasy(pos, n, h, h, Color(c.r * k, c.g * k, c.b * k, c.a), 180)
+	end
+end
 '''
 
 NPC_LUA = '''if not DrGBase then return end

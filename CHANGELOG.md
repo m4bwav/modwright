@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026-12-12)
+- gmod-sprite-npc: the generated base draws `death*` and `dead*` frames on the floor found by a trace. In play, Pixel Horde corpses lay half under the floor.
+- gmod-sprite-npcs.md: falls built from a joint rig that change posture, cuts measured from the figure, `pxw.py intact`, and checking a batch for extra limbs by eye.
+
 ## 0.2.1 (2026-12-12)
 - references/gmod-sprite-npcs.md: methods proved on Pixel Horde (blood, specials, projectiles, exploder, own sounds, boss collision height, navmesh maps, cut-out holes gate) and how to stop the test copy by PID. These were only in the project's README, because its continue prompt read the reference without writing back to it.
 
