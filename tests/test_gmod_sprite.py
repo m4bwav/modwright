@@ -58,6 +58,8 @@ class GmodSprite(unittest.TestCase):
         self.assertIn('ENT.Base = "drgbase_nextbot_sprite"', base)
         self.assertIn('Attack({damage = self.PH_Damage', base)
         self.assertNotIn("{{", base)
+        self.assertIn("COLLISION_GROUP_NPC_SCRIPTED", base)  # bots stood on each other's heads
+        self.assertIn("CurTime() < limit", base)  # spawn anim looped on rarely updated bots
         self.assertTrue((out / "materials/testhorde/npc_testhorde_z1/e_walk4.png").exists())
         self.assertTrue((out / "materials/entities/npc_testhorde_z1.png").exists())
         self.assertEqual(json.loads((out / "addon.json").read_text())["type"], "npc")
