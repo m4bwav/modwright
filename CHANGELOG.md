@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 (2026-12-12)
+- gmod-sprite-npc base: `trip*` frames are drawn on the floor found by a trace, like `death*` and `dead*`. In play, a tripped Pixel Horde zombie lay flat in mid-air.
+- Leap note for sprite NPCs: DrGBase `Leap` lobs a high arc and sets the position along it, so in low rooms a bot snagged on a ceiling edge. Pixel Horde now uses its own low pounce under gravity that drops straight down when blocked.
+
 ## 0.2.3 (2026-12-12)
 - gmod-sprite-npc base: NPCs no longer collide with each other (`COLLISION_GROUP_NPC_SCRIPTED`) and `CustomThink` pushes close ones apart. In play, Pixel Horde bots spawned together stood on each other's heads, hung in the air and drew as one clump.
 - gmod-sprite-npc base: `PlaySpriteAnimAndWait` is time-bounded (frames + 1 frame). The DrGBase loop ends only when it sees the frame wrap, so bots far from the player sat in their spawn animation until he came close.
