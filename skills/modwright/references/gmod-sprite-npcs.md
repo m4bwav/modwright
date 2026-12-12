@@ -1,0 +1,28 @@
+# Garry's Mod: 2D pixel sprite NPCs (DrGBase)
+
+Read this before making sprite enemies or allies for Garry's Mod. Learned 2026-12-11 by studying a large DrGBase sprite pack and DrGBase itself, then building and testing a 30-NPC pack in game.
+
+## How a sprite NPC works
+
+- **DrGBase** (Workshop 1560118657) is the base. Its `drgbase_nextbot_sprite` draws the current frame as a square quad that faces the camera, yawing around the vertical axis only. The quad is as tall as the collision box, and its bottom edge sits on the ground.
+- **Frames** are PNGs under `materials/<SpriteFolder>`, named `<anim><n>.png` from 1 with no gaps. Four-view animations use `n_`, `e_`, `s_` and `w_` prefixes, eight-view ones add `ne_`, `se_`, `sw_` and `nw_`. `n` means the camera is in front of the NPC (show the face), `s` behind it (show the back), and `w` means the camera sees the NPC's left side, so the sprite faces screen-left. `e` faces screen-right.
+- **Frames must be square**, with the feet on the bottom row. A tall frame is squashed into the square.
+- **`Material(png)` without the `smooth` flag is point-sampled**, so pixel art stays crisp at its native size. No upscale is needed.
+- **The frame rate** is `ENT.FramesPerSecond`. An animation event fires on a frame: `self:SpriteAnimEvent(anim, frame, fn)`. That's where a melee hit lands, through `self:Attack({damage, type, viewpunch, range, angle})`.
+- **`PlaySpriteAnimAndWait(anim)`** runs inside the NPC's coroutine. Use it in `OnSpawn`, `OnMeleeAttack` and `OnDeath`. From a damage hook, wrap it in `self:CallInCoroutine(fn)`.
+- **Death:** set `ENT.RagdollOnDeath = false`. `OnDeath` plays the death animation, holds a one-frame dead pose and fades the alpha (`SetRenderMode(RENDERMODE_TRANSCOLOR)`; the sprite draw uses `GetColor()`). The NPC is removed when `OnDeath` returns.
+- **Navmesh:** NPCs path only where the map has a navmesh. gm_construct ships one. On other maps, run `nav_generate` in single player.
+
+## What the big Dead Ahead style pack does (for reference, never copy its files)
+
+- It uses one side view per NPC, mirrored through a `_` subfolder of flipped PNGs, and wrote its own draw function. DrGBase's built-in four-view support does better with less code.
+- Frames are 72x72 for most states, wider canvases for death and spawn. A basic zombie has 8 move, 7 melee, 9 death, 12 spawn, 4 idle and 9 extra-idle frames.
+- Each NPC file is a data table: frame prefixes, `SpawnHealth`, `BaseSpeed`, `MeleeDamage`, `MeleeAttackRange`, melee hit frames, a pause chance and pause time while walking, and sound lists. A shared base holds the logic.
+- It adds speech bubbles, revival and possession on top. Those come later; a first pack needs walk, idle, attack, hurt, death and spawn.
+
+## Build and prove
+
+1. Frames per NPC in DrGBase naming, then a spec JSON: `addon`, `title`, `category`, `fps`, and `npcs` entries with `class`, `name`, `frames`, `health`, `speed`, `damage`, `range`, `hit_frame`, `height` and `hurt_chance`.
+2. `mw.py gmod-sprite-npc spec.json garrysmod/addons/<addon> --clean` checks frame names, gaps, views, squareness and alpha, then writes the shared base (spawn rise, chase, melee on the hit frame, hurt flinch with a cooldown, death, fade, wander), one file per NPC, spawn icons and `addon.json`. It uses HL2 zombie sounds, so no audio ships.
+3. Launch `gmod.exe -condebug -windowed +maxplayers 1 +map gm_construct` directly. Steam's `-applaunch` with arguments can stop at a confirmation dialog. Then run `mw.py proof <GarrysMod> --mod <addon>`. The generated autorun prints `[<addon>] ... loaded N nextbots`.
+4. **Test without clicking.** Use a separate local harness addon gated by a `data/<name>.txt` flag. Its server autorun spawns NPCs in front of the player on `PlayerInitialSpawn`, logs `GetSpriteAnim()`, `GetSpriteFrame()` and health every 0.1 s, damages one and kills one, and calls `ply:ConCommand("jpeg")` for screenshots. Other addons' pop-up windows can cover the first screenshots. Move the harness out of `addons/` afterwards.

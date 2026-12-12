@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (2026-12-11)
+- New `mw.py gmod-sprite-npc spec.json OUT`: builds a Garry's Mod DrGBase sprite-nextbot addon from frame folders (shared base with spawn, chase, melee on a hit frame, hurt flinch, death and fade; one file per NPC; spawn icons; addon.json). Checks frame naming, gaps, four-view sets, square frames and alpha first. Reason: user request, pixel zombies for Garry's Mod in the style of a large sprite pack; tested in game with 30 NPCs (spawn, walk, attack, hurt, death all logged).
+- `mw.py proof` reads `garrysmod/console.log` (written with `-condebug`).
+- New reference `references/gmod-sprite-npcs.md`: how DrGBase draws sprites, the n/e/s/w view rule, point-sampled PNGs, coroutine animation calls, the self-test harness.
+
 ## 0.1.4 (2026-11-28)
 - SKILL.md step 9: how Garry's Mod Workshop tags are set (addon.json type and tags) and how to check them after a publish; a map missing from the Map filter on Most Recent is usually buried, not untagged.
 

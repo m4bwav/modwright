@@ -192,12 +192,14 @@ def proof(install, mod, log=None):
     logs = [Path(log)] if log else []
     if not logs:
         for rel in ("BepInEx/LogOutput.log", "MelonLoader/Latest.log", "UnityModManager/Log.txt",
-                    "ue4ss/UE4SS.log", "UE4SS.log", "Mods/mods.log", "logs/latest.log"):
+                    "ue4ss/UE4SS.log", "UE4SS.log", "Mods/mods.log", "logs/latest.log",
+                    "garrysmod/console.log"):
             logs += [p for p in root.rglob(rel.split("/")[-1]) if p.as_posix().endswith(rel)][:1]
     logs = [p for p in logs if p.is_file()]
     if not logs:
         return {"mod": mod, "verdict": "no-log", "logs": [],
-                "note": "No loader log found. Run the game once with the loader, or pass --log."}
+                "note": "No loader log found. Run the game once with the loader, or pass --log. "
+                        "Garry's Mod writes garrysmod/console.log only when launched with -condebug."}
     # whole-identifier match: "Missing" must not hit "MissingMethodException" or "Other.Missing"
     m = r"(?<![\w.])" + re.escape(mod) + r"(?![\w])"
     hits, errs = [], []
@@ -457,6 +459,10 @@ def main(argv=None):
               "changenote", "version", "url"):
         q.add_argument("--" + o)
     q.add_argument("--dep", action="append", dest="deps")
+    g = sub.add_parser("gmod-sprite-npc", help="Garry's Mod: build a DrGBase sprite-nextbot addon from frame folders")
+    g.add_argument("spec", help="JSON: addon, title, category, fps, npcs[{class, name, frames, health, speed, damage, ...}]")
+    g.add_argument("out", help="addon folder to write (garrysmod/addons/<name> to test locally)")
+    g.add_argument("--clean", action="store_true", help="delete the addon folder first")
     al = sub.add_parser("source-align", help="Source maps: do props slope the same way as the clips under them?")
     al.add_argument("vmf")
     al.add_argument("--models", action="append", required=True,
@@ -467,6 +473,11 @@ def main(argv=None):
         if a.cmd == "source-align":
             res = source_align(a.vmf, a.models, a.clip)
             return _out(res, 1 if res["bad"] else 0)
+        if a.cmd == "gmod-sprite-npc":
+            sys.path.insert(0, str(Path(__file__).parent))
+            import gmod_sprite
+            res = gmod_sprite.build(a.spec, a.out, a.clean)
+            return _out(res, 0 if res["ok"] else 1)
         if a.cmd == "backup":
             return _out(backup(a.out, a.paths, a.build), 0)
         if a.cmd == "restore":
