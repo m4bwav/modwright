@@ -227,12 +227,12 @@ end
 AddCSLuaFile()
 DrGBase.AddNextbot(ENT)
 
--- Falls and corpses stand on the floor found by a trace, not on GetPos(): DrGBase draws an upright quad from
+-- Falls, trips and corpses stand on the floor found by a trace, not on GetPos(): DrGBase draws an upright quad from
 -- GetPos(), a dying nextbot can sink, and a body lying along the frame's bottom row ended up half under the floor.
 if CLIENT then
 	function ENT:DrawTranslucent()
 		local anim = self:GetSpriteAnim()
-		if not (anim:sub(1, 5) == "death" or anim:sub(1, 4) == "dead") then return baseclass.Get("drgbase_nextbot_sprite").DrawTranslucent(self) end
+		if not (anim:sub(1, 5) == "death" or anim:sub(1, 4) == "dead" or anim:sub(1, 4) == "trip") then return baseclass.Get("drgbase_nextbot_sprite").DrawTranslucent(self) end
 		if not self:ShouldDraw() then return end
 		local dir = self:SpriteAnim4Dir(anim) and string.lower(self:CalcPosDirection(EyePos(), false)) .. "_" or ""
 		local mat = DrGBase.Material(self:GetSpriteFolder() .. dir .. anim .. self:GetSpriteFrame() .. ".png")
