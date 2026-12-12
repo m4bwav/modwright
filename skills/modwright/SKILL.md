@@ -1,6 +1,6 @@
 ---
 name: modwright
-description: "Mod any PC game safely and prove it works: find the install, engine and runtime (Unity Mono/IL2CPP, Unreal, Godot, GameMaker, Source...), stop at anti-cheat, back up saves with SHA-256 hashes first, decompile before naming a patch target, pick the loader (BepInEx, MelonLoader, UE4SS, Harmony), prove the mod loaded from the loader log, check EULA and mod policy, prepare a Workshop VDF or Thunderstore manifest without uploading. Source maps: check props against the clip brushes they stand for (mirrored escalators, ramps). mw.py scan, backup, restore, proof, publish-prep, source-align. Use on 'mod this game', 'my escalator/ramp prop is flipped', 'make a BepInEx plugin', 'which mod loader', 'did my mod load', 'back up my saves before modding', 'upload my mod to the Workshop'. Not for Minecraft (minewright), Roblox (roblox-agent), MADNESS Project Nexus (madnesswright) or mod art (artwright, pixelwright, polywright)."
+description: "Mod any PC game safely and prove it works: find the install, engine and runtime (Unity Mono/IL2CPP, Unreal, Godot, GameMaker, Source...), stop at anti-cheat, back up saves with SHA-256 hashes first, decompile before naming a patch target, pick the loader (BepInEx, MelonLoader, UE4SS, Harmony), prove the mod loaded from the loader log, check EULA and mod policy, prepare a Workshop VDF or Thunderstore manifest without uploading. Source maps: check props against the clip brushes they stand for (mirrored escalators, ramps). mw.py scan, backup, restore, proof, publish-prep, source-align, gmod-sprite-npc (DrGBase 2D sprite NPC addon from frame folders). Use on 'mod this game', 'my escalator/ramp prop is flipped', 'make a BepInEx plugin', 'which mod loader', 'did my mod load', 'back up my saves before modding', 'upload my mod to the Workshop'. Not for Minecraft (minewright), Roblox (roblox-agent), MADNESS Project Nexus (madnesswright) or mod art (artwright, pixelwright, polywright)."
 ---
 
 # Modwright
@@ -13,6 +13,7 @@ The safety and proof layer every game mod needs. A mod is done only when a loade
 
 - Minecraft (Forge, Fabric, NeoForge): minewright. Roblox: roblox-agent. MADNESS Project Nexus: madnesswright (the worked per-game recipe this skill generalises).
 - Textures, sprites, models for the mod: artwright, pixelwright, polywright.
+- Garry's Mod 2D pixel sprite NPCs (DrGBase nextbots): read [references/gmod-sprite-npcs.md](references/gmod-sprite-npcs.md); `MW gmod-sprite-npc spec.json <addon dir>` builds the addon from frame folders. Garry's Mod logs to `garrysmod/console.log` only with `-condebug`.
 
 ## Steps
 
