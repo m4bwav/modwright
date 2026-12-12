@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5 (2026-12-12)
+- gmod-sprite-npc base: bot-to-bot collision is off from `CustomInitialize`, not only from `OnSpawn`, and `PH_Unstack` (every think) moves a bot that stands on another sprite bot, or hangs off the ground over 1 s without falling, to free floor beside it. In play, Pixel Horde bots spawned at one cursor spot still hung in the air on 0.2.3.
+
 ## 0.2.4 (2026-12-12)
 - gmod-sprite-npc base: `trip*` frames are drawn on the floor found by a trace, like `death*` and `dead*`. In play, a tripped Pixel Horde zombie lay flat in mid-air.
 - Leap note for sprite NPCs: DrGBase `Leap` lobs a high arc and sets the position along it, so in low rooms a bot snagged on a ceiling edge. Pixel Horde now uses its own low pounce under gravity that drops straight down when blocked.
