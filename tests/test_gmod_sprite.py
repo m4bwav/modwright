@@ -84,6 +84,15 @@ class GmodSprite(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertIn("hit_frame 5", r["problems"][0])
 
+    def test_base_unstacks_bots(self):
+        self.frames(["walk1.png", "walk2.png"])
+        r = gmod_sprite.build(self.spec(), self.d / "out")
+        self.assertTrue(r["ok"])
+        base = "".join(f.read_text(encoding="utf-8") for f in (self.d / "out").rglob("*.lua"))
+        self.assertIn("function ENT:PH_Unstack()", base)
+        self.assertIn("self:PH_Unstack()", base)
+        self.assertNotIn("{{", base)  # format escapes resolved to plain Lua tables
+
     def test_cli_and_proof_reads_gmod_console_log(self):
         self.frames(["walk1.png", "walk2.png"])
         self.assertEqual(mw.main(["gmod-sprite-npc", str(self.spec()), str(self.d / "out")]), 0)

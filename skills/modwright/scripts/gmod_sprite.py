@@ -123,6 +123,8 @@ if SERVER then
 		self:SetRenderMode(RENDERMODE_TRANSCOLOR)
 		self:SetDefaultRelationship(D_HT)
 		self._phHurtNext = 0
+		self:SetCollisionGroup(COLLISION_GROUP_NPC_SCRIPTED)  -- before the first tick: a bot spawned on another never lands on it
+		self._phAir = 0
 		if self:SpriteAnimExists("attack") then
 			self:SpriteAnimEvent("attack", self.PH_HitFrame, function(self)
 				self:Attack({{damage = self.PH_Damage, type = DMG_SLASH, viewpunch = Angle(8, math.random(-6, 6), 0)}},
@@ -152,7 +154,44 @@ if SERVER then
 			end
 		end
 		if push:LengthSqr() > 1 then self.loco:SetVelocity(self.loco:GetVelocity() + push * 4) end
+		self:PH_Unstack()
 		return 0.2
+	end
+
+	-- A bot standing on another Pixel Horde bot, or off the ground for over a second without falling (snagged on
+	-- a hull), is moved to free floor beside it. The floor is traced through world only, so props still count.
+	local function phBot(e) return IsValid(e) and e.PH_Spread ~= nil end
+	function ENT:PH_FreeSpot(floor)
+		local mins, maxs = self:OBBMins(), self:OBBMaxs()
+		for ring = 1, 3 do
+			for i = 0, 7 do
+				local a = math.rad(i * 45 + math.random(0, 20))
+				local p = floor + Vector(math.cos(a), math.sin(a), 0) * self.PH_Spread * ring
+				local tr = util.TraceHull({{start = p + Vector(0, 0, 8), endpos = p + Vector(0, 0, 8), mins = mins, maxs = maxs,
+					mask = MASK_NPCSOLID}})
+				if not tr.Hit then
+					local down = util.TraceLine({{start = p + Vector(0, 0, 8), endpos = p - Vector(0, 0, 64), mask = MASK_NPCSOLID}})
+					if down.Hit and not phBot(down.Entity) then return down.HitPos end
+				end
+			end
+		end
+	end
+	function ENT:PH_Unstack()
+		local me = self:GetPos()
+		local under = util.TraceHull({{start = me + Vector(0, 0, 4), endpos = me - Vector(0, 0, 12),
+			mins = Vector(-4, -4, 0), maxs = Vector(4, 4, 2), filter = self, mask = MASK_NPCSOLID}})
+		local onBot = phBot(under.Entity)
+		local grounded = self.loco:IsOnGround()
+		if grounded or math.abs(self.loco:GetVelocity().z) > 40 then self._phAir = 0 else self._phAir = (self._phAir or 0) + 0.2 end
+		if not onBot and self._phAir < 1 then return end
+		local floor = util.TraceLine({{start = me + Vector(0, 0, 4), endpos = me - Vector(0, 0, 4096),
+			filter = function(e) return not phBot(e) end, mask = MASK_NPCSOLID}})
+		if not floor.Hit then return end
+		local spot = self:PH_FreeSpot(floor.HitPos) or floor.HitPos
+		self:SetPos(spot)
+		self.loco:SetVelocity(Vector(0, 0, 0))
+		self._phAir = 0
+		self.PH_Unstacked = (self.PH_Unstacked or 0) + 1
 	end
 
 	-- Time-bounded replacement for DrGBase's PlaySpriteAnimAndWait. The stock loop only ends when it sees the
