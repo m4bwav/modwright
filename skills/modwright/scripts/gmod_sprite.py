@@ -134,7 +134,56 @@ if SERVER then
 		end
 	end
 
+	-- No NPC-on-NPC collision: hulls are narrow next to the drawn sprite, so bots spawned together stood on each
+	-- other's heads and hung in the air. They still hit the world and players; CustomThink spreads them apart.
+	function ENT:PH_Ground()
+		self:SetCollisionGroup(COLLISION_GROUP_NPC_SCRIPTED)
+	end
+	ENT.PH_Spread = 28
+	function ENT:CustomThink()
+		if self:IsDead() then return 0.5 end
+		local me = self:GetPos()
+		local push = Vector(0, 0, 0)
+		for _, e in ipairs(ents.FindInSphere(me, self.PH_Spread)) do
+			if e ~= self and e.PH_Spread and not e:IsDead() then
+				local d = me - e:GetPos(); d.z = 0
+				if d:LengthSqr() < 1 then d = VectorRand(); d.z = 0 end
+				push = push + d:GetNormalized() * (self.PH_Spread - d:Length())
+			end
+		end
+		if push:LengthSqr() > 1 then self.loco:SetVelocity(self.loco:GetVelocity() + push * 4) end
+		return 0.2
+	end
+
+	-- Time-bounded replacement for DrGBase's PlaySpriteAnimAndWait. The stock loop only ends when it sees the
+	-- frame number wrap; a nextbot the engine updates rarely (far from players) can sample the same frame every
+	-- time and loop the spawn animation until a player walks close. This one also ends after the anim's length.
+	function ENT:PlaySpriteAnimAndWait(anim, rate, callback)
+		if not self:SpriteAnimExists(anim) then return -1 end
+		local old = self._DrGBasePlayingSpriteAnim
+		self._DrGBasePlayingSpriteAnim = anim
+		self:ResetSpriteAnim(anim)
+		self:SetPlaybackRate(rate or 1)
+		local now = CurTime()
+		local limit = now + (self:GetNumberOfFrames(anim) + 1) * self:GetFrameDuration()
+		local last = -1
+		while anim == self:GetSpriteAnim() and CurTime() < limit do
+			local frame = self:GetSpriteFrame()
+			if last > frame then break end
+			last = frame
+			if isfunction(callback) and callback(self, frame) then break end
+			self:YieldCoroutine(false)
+		end
+		self._DrGBasePlayingSpriteAnim = old
+		self:Timer(0, function()
+			self:UpdateAnimation()
+			self:UpdateSpeed()
+		end)
+		return CurTime() - now
+	end
+
 	function ENT:OnSpawn()
+		self:PH_Ground()
 		if self:SpriteAnimExists("spawn") then self:PlaySpriteAnimAndWait("spawn", 1) end
 	end
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-12)
+- gmod-sprite-npc base: NPCs no longer collide with each other (`COLLISION_GROUP_NPC_SCRIPTED`) and `CustomThink` pushes close ones apart. In play, Pixel Horde bots spawned together stood on each other's heads, hung in the air and drew as one clump.
+- gmod-sprite-npc base: `PlaySpriteAnimAndWait` is time-bounded (frames + 1 frame). The DrGBase loop ends only when it sees the frame wrap, so bots far from the player sat in their spawn animation until he came close.
+
 ## 0.2.2 (2026-12-12)
 - gmod-sprite-npc: the generated base draws `death*` and `dead*` frames on the floor found by a trace. In play, Pixel Horde corpses lay half under the floor.
 - gmod-sprite-npcs.md: falls built from a joint rig that change posture, cuts measured from the figure, `pxw.py intact`, and checking a batch for extra limbs by eye.
