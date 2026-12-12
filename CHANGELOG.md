@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 (2026-12-12)
+- references/gmod-sprite-npcs.md: methods proved on Pixel Horde (blood, specials, projectiles, exploder, own sounds, boss collision height, navmesh maps, cut-out holes gate) and how to stop the test copy by PID. These were only in the project's README, because its continue prompt read the reference without writing back to it.
+
 ## 0.2.0 (2026-12-11)
 - New `mw.py gmod-sprite-npc spec.json OUT`: builds a Garry's Mod DrGBase sprite-nextbot addon from frame folders (shared base with spawn, chase, melee on a hit frame, hurt flinch, death and fade; one file per NPC; spawn icons; addon.json). Checks frame naming, gaps, four-view sets, square frames and alpha first. Reason: user request, pixel zombies for Garry's Mod in the style of a large sprite pack; tested in game with 30 NPCs (spawn, walk, attack, hurt, death all logged).
 - `mw.py proof` reads `garrysmod/console.log` (written with `-condebug`).
