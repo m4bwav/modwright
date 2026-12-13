@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.6 (2026-12-12)
+- Reference: headshots on sprite NPCs (the base's 72-unit hull ends below a taller drawn head, so set `CollisionBounds` per NPC; flag in `OnTraceAttack`, scale in `OnTakeDamage`), decapitation (headless death frames, skull gib), visible projectiles (glow sprite and trail), and arm cuts measured from the hand (a fixed arm line made the hand pulse). All proved on Pixel Horde.
+
 ## 0.2.5 (2026-12-12)
 - gmod-sprite-npc base: bot-to-bot collision is off from `CustomInitialize`, not only from `OnSpawn`, and `PH_Unstack` (every think) moves a bot that stands on another sprite bot, or hangs off the ground over 1 s without falling, to free floor beside it. In play, Pixel Horde bots spawned at one cursor spot still hung in the air on 0.2.3.
 
