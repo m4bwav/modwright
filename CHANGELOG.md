@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.7 (2026-12-13)
+- Reference: clean a sprite's feet and leg gaps before rigging (pixelwright `debris`), keep hand-picked tables in still pixels, sway the lower body when a prop crosses the legs. From a play report: torn janitor legs, stray pixels at a priest's shoes, a shoe shard by an IV pole.
+
 ## 0.2.6 (2026-12-12)
 - Reference: headshots on sprite NPCs (the base's 72-unit hull ends below a taller drawn head, so set `CollisionBounds` per NPC; flag in `OnTraceAttack`, scale in `OnTakeDamage`), decapitation (headless death frames, skull gib), visible projectiles (glow sprite and trail), and arm cuts measured from the hand (a fixed arm line made the hand pulse). All proved on Pixel Horde.
 
