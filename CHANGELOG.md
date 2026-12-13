@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8 (2026-12-13)
+- Reference: moving trains in Source maps (references/source-trains.md): a brush func_tracktrain carries players and a Lua-moved prop does not; speeds set from Lua and the braking curve; the hidden loop with a teleport node; a sensor for parented doors, which pass through players; unlit car interiors; handing riders to another train. Proved on gm_penn_modern 0.7.0.
+
 ## 0.2.7 (2026-12-13)
 - Reference: clean a sprite's feet and leg gaps before rigging (pixelwright `debris`), keep hand-picked tables in still pixels, sway the lower body when a prop crosses the legs. From a play report: torn janitor legs, stray pixels at a priest's shoes, a shoe shard by an IV pole.
 

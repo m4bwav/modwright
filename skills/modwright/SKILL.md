@@ -14,6 +14,7 @@ The safety and proof layer every game mod needs. A mod is done only when a loade
 - Minecraft (Forge, Fabric, NeoForge): minewright. Roblox: roblox-agent. MADNESS Project Nexus: madnesswright (the worked per-game recipe this skill generalises).
 - Textures, sprites, models for the mod: artwright, pixelwright, polywright.
 - Garry's Mod 2D pixel sprite NPCs (DrGBase nextbots): read [references/gmod-sprite-npcs.md](references/gmod-sprite-npcs.md); `MW gmod-sprite-npc spec.json <addon dir>` builds the addon from frame folders. Garry's Mod logs to `garrysmod/console.log` only with `-condebug`.
+- Moving trains in a Source map (func_tracktrain that carries players, doors, dwell, hidden loop, handing riders to another train): read [references/source-trains.md](references/source-trains.md).
 
 ## Steps
 
