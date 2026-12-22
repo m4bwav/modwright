@@ -56,6 +56,42 @@ class Scan(unittest.TestCase):
             self.assertEqual(mw.main(["scan", d]), 2)
             self.assertEqual(mw.scan(d)["anticheat"], ["Easy Anti-Cheat"])
 
+    def test_anticheat_markers_from_steamdb_rules(self):
+        for path, name in [
+            ("EAAntiCheat.GameServiceLauncher.exe", "EA AntiCheat"),
+            ("__Installer/EAAntiCheat.Installer.exe", "EA AntiCheat"),
+            ("Randgrid.sys", "Ricochet"),
+            ("Game/Binaries/Win64/AntiCheatExpert/ACE-Base64.dll", "AntiCheatExpert"),
+            ("BlackCipher/BlackCall64.aes", "BlackCipher"),
+            ("HShield/HSInst.dll", "HackShield"),
+            ("GameGuard.des", "nProtect GameGuard"),
+            ("x3.xem", "XIGNCODE3"),
+            ("Game/Binaries/Win64/EasyAntiCheat_x64.dll", "Easy Anti-Cheat"),
+            ("Game/Binaries/Win64/BattlEye/BEService_x64.exe", "BattlEye"),
+            ("NeacSafe64.sys", "NetEase Anti-Cheat Expert"),
+        ]:
+            with self.subTest(path):
+                self.check(["Game.exe", path], anticheat=[name])
+
+    def test_clean_game_has_no_anticheat(self):
+        self.check(["Game.exe", "UnityPlayer.dll", "Game_Data/Plugins/steam_api64.dll", "Game_Data/ace.txt"],
+                   anticheat=[])
+
+    def test_ue4ss_beside_the_shipping_exe(self):
+        w = "Game/Binaries/Win64/"
+        r = self.check([w + "Game-Win64-Shipping.exe", w + "dwmapi.dll", w + "ue4ss/UE4SS.dll"],
+                       loaders_installed=["UE4SS"])  # 4.0 layout
+        self.assertEqual(r["loader_logs"], [w + "ue4ss/UE4SS.log"])
+        r = self.check([w + "Game-Win64-Shipping.exe", w + "UE4SS.dll", w + "Mods/mods.txt"],
+                       loaders_installed=["UE4SS"])  # old layout
+        self.assertEqual(r["loader_logs"], [w + "UE4SS.log"])
+        r = self.check(["UE4SS.dll"], loaders_installed=["UE4SS"])  # scan pointed at Win64 itself
+        self.assertEqual(r["loader_logs"], ["UE4SS.log"])
+
+    def test_two_proxy_loaders_warn(self):
+        r = self.check(["UnityPlayer.dll", "BepInEx/core/BepInEx.dll", "MelonLoader/Latest.log"])
+        self.assertTrue(any("winhttp.dll" in n for n in r["notes"]), r["notes"])
+
     def test_other_engines(self):
         self.check(["data.win"], engine="GameMaker")
         self.check(["www/js/rpg_core.js"], engine="RPG Maker MV/MZ")

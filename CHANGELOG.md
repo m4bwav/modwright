@@ -1,5 +1,12 @@
 # Changelog
 
+Reasons cite [RESEARCH.md](RESEARCH.md) (`R-`), [LEARNINGS.md](LEARNINGS.md) (`L-`) and [TESTS.md](TESTS.md) (`T-`).
+
+## 0.2.9 (2026-12-21)
+- `mw.py scan` stops at more anti-cheats: EA AntiCheat, Ricochet, AntiCheatExpert, BlackCipher, HackShield, TenProtect, NetEase, Anybrain and FredaikisAntiCheat, and more file names for Easy Anti-Cheat, BattlEye, EQU8, GameGuard, PunkBuster and XIGNCODE3. Before, a game with any of these scanned as clean (exit 0). Because: R-20261221-1.
+- `mw.py scan` finds UE4SS where it is really installed (beside the shipping exe, both the 4.0 `ue4ss` folder and the old layout) and gives the path of its log; it looked only at the install root. It also warns when BepInEx and MelonLoader are both present. Because: R-20261221-2.
+- SKILL.md steps 2, 5 and 6: a clean scan is not proof of no anti-cheat; reading someone else's mod safely; loader facts for UE4SS 4.0, MelonLoader 0.7.4 and Harmony 3. Because: R-20261221-1, R-20261221-2, R-20261221-3.
+
 ## 0.2.8 (2026-12-13)
 - Reference: moving trains in Source maps (references/source-trains.md): a brush func_tracktrain carries players and a Lua-moved prop does not; speeds set from Lua and the braking curve; the hidden loop with a teleport node; a sensor for parented doors, which pass through players; unlit car interiors; handing riders to another train. Proved on gm_penn_modern 0.7.0.
 

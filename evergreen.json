@@ -3,21 +3,85 @@
   "name": "modwright",
   "kind": "plugin",
   "main": "skills/modwright/SKILL.md",
-  "files": {"research": "RESEARCH.md", "changelog": "CHANGELOG.md", "learnings": "LEARNINGS.md", "tests": "TESTS.md"},
+  "files": {
+    "research": "RESEARCH.md",
+    "changelog": "CHANGELOG.md",
+    "learnings": "LEARNINGS.md",
+    "tests": "TESTS.md"
+  },
   "protocol": "plugin",
   "source": null,
   "topic": "PC game modding safety: engine detection, anti-cheat, save backups, loaders (BepInEx, MelonLoader, UE4SS, Harmony), loader-log proof, Workshop and Thunderstore packaging",
   "tier": "moderate",
-  "interval_days": 30,
-  "last_checked": "2026-11-21",
-  "next_due": "2026-12-21",
+  "interval_days": 20.0,
+  "last_checked": "2026-12-21",
+  "next_due": "2027-01-11",
   "verify_at_use": false,
-  "volatile_claims": ["BepInEx 6 and MelonLoader IL2CPP support", "UE4SS mods folder layout", "Thunderstore manifest fields", "steamcmd workshop_build_item VDF keys", "anti-cheat file markers"],
+  "volatile_claims": [
+    {
+      "claim": "BepInEx 6 (bleeding-edge builds only) and MelonLoader support IL2CPP (SKILL.md step 6)",
+      "checked": "2026-12-21",
+      "recheck_days": 30
+    },
+    {
+      "claim": "UE4SS 4.0 lives in a ue4ss folder beside the shipping exe, with dwmapi.dll next to it (SKILL.md step 6)",
+      "checked": "2026-12-21",
+      "recheck_days": 30
+    },
+    {
+      "claim": "Thunderstore manifest fields: name, description, version_number, dependencies, website_url (mw.py publish-prep)",
+      "checked": "2026-12-21",
+      "recheck_days": 30
+    },
+    {
+      "claim": "steamcmd workshop_build_item VDF keys (mw.py publish-prep)",
+      "checked": "2026-12-21",
+      "recheck_days": 30
+    },
+    {
+      "claim": "anti-cheat file markers match SteamDatabase/FileDetectionRuleSets rules.ini (mw.py ANTICHEAT)",
+      "checked": "2026-12-21",
+      "recheck_days": 30
+    }
+  ],
   "contradiction": null,
   "events": [],
-  "streak": {"quiet": 0, "pinned_min": 0, "pinned_max": 0, "vau_quiet": 0},
-  "history": [{"date": "2026-11-21", "m": null, "interval_after": 30, "note": "created"}],
-  "counts": {"learnings": 2, "changes": 1, "research": 1, "tests": 1},
+  "streak": {
+    "quiet": 0,
+    "pinned_min": 0,
+    "pinned_max": 0,
+    "vau_quiet": 0
+  },
+  "history": [
+    {
+      "date": "2026-11-21",
+      "m": null,
+      "interval_after": 30,
+      "note": "created"
+    },
+    {
+      "date": "2026-12-21",
+      "m": 0.5,
+      "interval_after": 20.0,
+      "note": "scan knew too few anti-cheats and missed UE4SS in normal installs; UE4SS 4.0, MelonLoader 0.7.4/0.7.5, ILSpy 11.3 warning, GameSWE; search plan added; cost: searches 6 · fetches 45 · tool calls 12"
+    }
+  ],
+  "counts": {
+    "learnings": 2,
+    "changes": 1,
+    "research": 2,
+    "tests": 1
+  },
   "consolidate_every": 25,
-  "tests": {"last_run": "2026-11-21", "harness": "evergreen-tester subagents", "env": "windows", "cases": 4, "passed": 4, "failed": 0, "failing": [], "last_failure": null, "research_after_days": null}
+  "tests": {
+    "last_run": "2026-11-21",
+    "harness": "evergreen-tester subagents",
+    "env": "windows",
+    "cases": 4,
+    "passed": 4,
+    "failed": 0,
+    "failing": [],
+    "last_failure": null,
+    "research_after_days": null
+  }
 }

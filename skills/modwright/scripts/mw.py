@@ -25,7 +25,22 @@ ANTICHEAT = {  # marker (dir or file name, lower case) -> name
     "battleye": "BattlEye", "mhypbase.dll": "miHoYo protect", "vgk.sys": "Riot Vanguard",
     "xigncode": "XIGNCODE3", "gameguard": "nProtect GameGuard",
     "pnkbstra.exe": "PunkBuster", "equ8.dll": "EQU8",
+    # file names checked against SteamDatabase/FileDetectionRuleSets rules.ini on 2026-12-21
+    "easyanticheat.dll": "Easy Anti-Cheat", "easyanticheat_x64.dll": "Easy Anti-Cheat",
+    "eac_server64.dll": "Easy Anti-Cheat", "easyanticheat_setup.exe": "Easy Anti-Cheat",
+    "easyanticheat_eos_setup.exe": "Easy Anti-Cheat",
+    "beservice.exe": "BattlEye", "beservice_x64.exe": "BattlEye",
+    "equ8_conf.json": "EQU8", "gameguard.des": "nProtect GameGuard",
+    "pbsvc.exe": "PunkBuster", "pbsv.dll": "PunkBuster", "punkbuster": "PunkBuster",
+    "randgrid.sys": "Ricochet", "tp3helper.exe": "TenProtect",
+    "anticheatexpert": "AntiCheatExpert", "aceantibotclient": "AntiCheatExpert",
+    "blackcall.aes": "BlackCipher", "blackcall64.aes": "BlackCipher", "blackcat64.sys": "BlackCipher",
+    "hshield": "HackShield", "fredaikisanticheat": "FredaikisAntiCheat",
+    "neacsafe64.sys": "NetEase Anti-Cheat Expert", "neacsafe64_ex.sys": "NetEase Anti-Cheat Expert",
+    "nep2.dll": "NetEase Yidun", "anybrainsdk.dll": "Anybrain",
 }
+ANTICHEAT_PREFIX = {"eaanticheat": "EA AntiCheat"}  # EAAntiCheat.Installer.exe, .GameServiceLauncher.exe
+ANTICHEAT_SUFFIX = {".xem": "XIGNCODE3"}
 LOADERS = [  # (relative path that proves it, name)
     ("BepInEx/core/BepInEx.Unity.IL2CPP.dll", "BepInEx 6 (IL2CPP)"),
     ("BepInEx/core/BepInEx.Unity.Mono.dll", "BepInEx 6 (Mono)"),
@@ -61,14 +76,14 @@ RECOMMEND = {
 
 
 def _entries(root, depth=4):
-    names, rels = set(), []
+    names, rels = set(), {}
     for dirpath, dirs, files in os.walk(root):
         rel = Path(dirpath).relative_to(root)
         if len(rel.parts) >= depth:
             dirs[:] = []
         for n in dirs + files:
             names.add(n.lower())
-            rels.append((rel / n).as_posix().lower())
+            rels[(rel / n).as_posix().lower()] = (rel / n).as_posix()
     return names, rels
 
 
@@ -108,12 +123,28 @@ def scan(install):
     elif has(".minecraft") or (ext(".jar") and has("versions")):
         engine = "Minecraft"
 
-    anticheat = sorted({v for k, v in ANTICHEAT.items() if has(k)})
+    anticheat = sorted({v for k, v in ANTICHEAT.items() if has(k)}
+                       | {v for k, v in ANTICHEAT_PREFIX.items() if any(n.startswith(k) for n in names)}
+                       | {v for k, v in ANTICHEAT_SUFFIX.items() if ext(k)})
     loaders = []
     for p, name in LOADERS:
         if (root / p).exists() and name not in loaders:
             loaders.append(name)
+    logs = [LOGS[x] for x in loaders if x in LOGS]
+    # UE4SS sits beside the shipping exe (<Game>/Binaries/Win64), not at the install root:
+    # 4.0 keeps UE4SS.dll in a ue4ss folder there, older installs keep it next to the exe.
+    for r in sorted(rels):
+        here = r[:-len("ue4ss.dll")]
+        if r != here + "ue4ss.dll" or here + "ue4ss/ue4ss.dll" in rels:
+            continue
+        if "UE4SS" not in loaders:
+            loaders.append("UE4SS")
+        logs = [x for x in logs if x != LOGS["UE4SS"]] + [rels[r][:len(here)] + "UE4SS.log"]
+        break
     notes = []
+    if "MelonLoader" in loaders and any(x.startswith("BepInEx") for x in loaders):
+        notes.append("BepInEx and MelonLoader are both installed: both can load through winhttp.dll "
+                     "(MelonLoader's default since 0.7.4), so one overwrites the other. Keep one.")
     if anticheat:
         notes.append("Anti-cheat present: stop. No injection or memory patching; "
                      "only official mod routes, single-player or offline.")
@@ -123,7 +154,7 @@ def scan(install):
         "install": str(root), "engine": engine, "runtime": runtime, "anticheat": anticheat,
         "loaders_installed": loaders,
         "recommended_loader": RECOMMEND.get((engine, runtime), "unknown: inspect by hand"),
-        "loader_logs": [LOGS[x] for x in loaders if x in LOGS], "notes": notes,
+        "loader_logs": logs, "notes": notes,
     }
 
 
