@@ -287,7 +287,9 @@ def publish_prep(kind, folder, **kw):
 
 def _vmf_tree(text):
     """Parse VMF/KeyValues text into nested [(key, value-or-list)] lists."""
-    toks = re.findall(r'"((?:[^"\\]|\\.)*)"|([{}])|([^\s{}"]+)', re.sub(r"//[^\n]*", "", text))
+    # a // is a comment only outside quotes, so quoted text is matched first ("see https://...")
+    rx = r'"((?:[^"\\]|\\.)*)"|(//[^\n]*)|([{}])|((?:(?!//)[^\s{}"])+)'
+    toks = [(q, br, bare) for q, note, br, bare in re.findall(rx, text) if not note]
     stack, cur, key = [], [], None
     for q, br, bare in toks:
         if br == "{":
