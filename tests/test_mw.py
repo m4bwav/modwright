@@ -200,7 +200,7 @@ class SourceAlign(unittest.TestCase):
              ((-100, -50, 0), (100, -50, 0), (100, -50, 100)),
              ((-100, 50, 0), (100, 50, 0), (100, 50, 100)))
 
-    def run_align(self, yaw):
+    def run_align(self, yaw, before=""):
         import struct
         verts = [(x, y, (y + 100) / 2) for x in (-50, 0, 50) for y in range(-100, 101, 25)]
         body = b"".join(bytes(16) + struct.pack("<8f", *v, 0, 0, 1, 0, 0) for v in verts)
@@ -210,7 +210,7 @@ class SourceAlign(unittest.TestCase):
             return " ".join(f"({p[0]} {p[1]} {p[2]})" for p in pl)
 
         sides = "".join(f'side\n{{\n"plane" "{plane(pl)}"\n"material" "TOOLS/TOOLSPLAYERCLIP"\n}}\n' for pl in self.WEDGE)
-        vmf = (f'world\n{{\n"classname" "worldspawn"\nsolid\n{{\n{sides}}}\n}}\nentity\n{{\n"classname" "prop_static"\n'
+        vmf = before + (f'world\n{{\n"classname" "worldspawn"\nsolid\n{{\n{sides}}}\n}}\nentity\n{{\n"classname" "prop_static"\n'
                f'"origin" "0 0 0"\n"angles" "0 {yaw} 0"\n"model" "models/t/ramp.mdl"\n}}\n')
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "models/t").mkdir(parents=True)
@@ -226,6 +226,16 @@ class SourceAlign(unittest.TestCase):
         r = self.run_align(90)
         self.assertEqual(r["pairs"][0]["verdict"], "flipped", r)
         self.assertIn("fix", r)
+
+    def test_url_in_an_earlier_entity_does_not_hide_the_prop(self):
+        # a // inside quotes is text; cutting it there swallowed the rest of the map: 0 props checked, exit 0
+        ent = 'entity\n{\n"classname" "point_clientcommand"\n"message" "see https://example.com/a // b"\n}\n'
+        r = self.run_align(90, before="// a real comment with a { brace\n" + ent)
+        self.assertEqual((r["props_checked"], r["bad"]), (1, 1), r)
+
+    def test_vmf_tree_comments_and_quotes(self):
+        self.assertEqual(mw._vmf_tree('a // "x" {\n{ "k" "http://h/p" // tail\nbare v//c\n"e" "" }'),
+                         [("a", [("k", "http://h/p"), ("bare", "v"), ("e", "")])])
 
     def test_quarter_turn_is_misaligned(self):
         self.assertEqual(self.run_align(0)["pairs"][0]["verdict"], "misaligned")
