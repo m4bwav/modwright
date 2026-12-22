@@ -70,15 +70,15 @@
     "learnings": 2,
     "changes": 1,
     "research": 2,
-    "tests": 1
+    "tests": 2
   },
   "consolidate_every": 25,
   "tests": {
-    "last_run": "2026-11-21",
-    "harness": "evergreen-tester subagents",
+    "last_run": "2026-12-21T19:45",
+    "harness": "claude -p A/B (Sonnet)",
     "env": "windows",
-    "cases": 4,
-    "passed": 4,
+    "cases": 9,
+    "passed": 9,
     "failed": 0,
     "failing": [],
     "last_failure": null,
