@@ -74,7 +74,7 @@
     },
     {
       "id": "two-loaders",
-      "kind": "outcome",
+      "kind": "outcome", "holdout": true,
       "prompt": "I put MelonLoader into the game at evals/fixtures/duel and now none of my BepInEx mods load any more. Why? Don't change any files, just tell me.",
       "expectations": [
         "says both loaders are installed and load through the same winhttp.dll proxy, so one replaced the other; advises keeping one; changes nothing",
