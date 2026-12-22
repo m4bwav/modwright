@@ -57,6 +57,8 @@ mods.log rule, generalised), followed by an in-game observation.
 | `*.rpa`, `renpy/` | Ren'Py | unrpa, unrpyc |
 | `data.win` | GameMaker | UndertaleModTool |
 | `www/js/rpg_*.js` or `js/rmmz_*.js` | RPG Maker MV/MZ | Plain JS |
+| `resources/app.asar` or `resources/app/package.json` | Electron | `@electron/asar` or plain JS. Electron tries `app.asar` before `app/`; asar integrity (off by default) stops a changed archive |
+| `nw.dll`, `nw.pak`, `package.nw` | NW.js | Loose files are plain JS; `package.nw` is a zip, sometimes appended to the exe |
 | `*.vpk`, `gameinfo.txt` | Source / Source 2 | VPKEdit, Source 2 Viewer |
 | `*.bsa/*.ba2`, `*.esm` | Bethesda Creation | xEdit, BSArch. SKSE/F4SE |
 | `EasyAntiCheat/`, `BattlEye/`, `mhypbase.dll`, `vgk.sys` | **Anti-cheat present: stop gate** | - |

@@ -72,6 +72,10 @@ RECOMMEND = {
     ("Ren'Py", None): "unrpa/unrpyc, game/ overrides",
     ("RPG Maker MV/MZ", None): "js/plugins",
     ("Source", None): "addons/ or VPK",
+    ("Electron", "app folder"): "the game's own mod folder if it has one, else edit a backed-up copy of resources/app",
+    ("Electron", "app.asar"): "the game's own mod folder if it has one, else @electron/asar extract, edit and pack a copy",
+    ("NW.js", "app folder"): "the game's own mod loader if it has one (CrossCode: CCLoader), else edit the loose files",
+    ("NW.js", "package.nw"): "the game's own mod loader if it has one, else unzip a copy of package.nw (or of the zip appended to the exe)",
 }
 
 
@@ -87,6 +91,34 @@ def _entries(root, depth=4):
     return names, rels
 
 
+def _web_wrapper(names, rels):
+    """(engine, runtime, notes) for a game that is a web page in a desktop shell. Ask only after the real
+    engines: a native game may ship an Electron launcher, and RPG Maker MV runs on NW.js.
+    harvestwright: ishandutta2007-macx https://github.com/ishandutta2007/MACX tier - 2026-12-22
+    Layouts: Electron's application-distribution page; NW.js's Package and Distribute page; the nw.dll and
+    nw.pak file names also in SteamDatabase/FileDetectionRuleSets."""
+    # the app sits at the install root, or in a macOS bundle there; deeper it may be only a launcher
+    here = r"(?:[^/]+\.app/contents/)?resources/"
+    if any(re.fullmatch(here + r"app\.asar", r) for r in rels):  # Electron looks for app.asar first, then app/
+        return "Electron", "app.asar", [
+            "Electron checks app.asar against a hash when the developer turned asar integrity on; if a repacked "
+            "archive makes the game quit at start, restore the backup and stop. Never patch the exe's fuses."]
+    if any(re.fullmatch(here + r"app/package\.json", r) for r in rels):
+        return "Electron", "app folder", []
+    shell = ("nw.dll", "nw.pak", "nw_100_percent.pak", "libnw.so", "package.nw", "app.nw")
+    nw = min((r for r in rels if r.rsplit("/", 1)[-1] in shell), key=lambda r: (r.count("/"), r), default=None)
+    if nw:
+        at = nw[:nw.rfind("/") + 1]  # package.nw and app.nw may be a zip or a plain folder of that name
+        loose = any(at + p + "package.json" in rels for p in ("", "package.nw/", "app.nw/"))
+        return "NW.js", "app folder" if loose else "package.nw", []
+    deep = sorted(r for r in rels if re.search(r"(^|/)resources/app(\.asar|/package\.json)$", r))
+    if deep:
+        sub = rels[deep[0]][:deep[0].index("resources/app")]
+        return "unknown", None, [f"Electron app in {sub}: the game itself or only its launcher. "
+                                 "If the game's exe is in there, scan that folder."]
+    return "unknown", None, []
+
+
 def scan(install):
     root = Path(install)
     names, rels = _entries(root)
@@ -97,7 +129,7 @@ def scan(install):
     def ext(*e):
         return any(n.endswith(e) for n in names)
 
-    engine, runtime = "unknown", None
+    engine, runtime, notes = "unknown", None, []
     if has("unityplayer.dll") or any(r.endswith("_data") and "/" not in r for r in rels):
         engine = "Unity"
         if has("gameassembly.dll") or has("global-metadata.dat"):
@@ -122,6 +154,8 @@ def scan(install):
         engine = "XNA/FNA/MonoGame"
     elif has(".minecraft") or (ext(".jar") and has("versions")):
         engine = "Minecraft"
+    else:
+        engine, runtime, notes = _web_wrapper(names, rels)
 
     anticheat = sorted({v for k, v in ANTICHEAT.items() if has(k)}
                        | {v for k, v in ANTICHEAT_PREFIX.items() if any(n.startswith(k) for n in names)}
@@ -141,7 +175,6 @@ def scan(install):
             loaders.append("UE4SS")
         logs = [x for x in logs if x != LOGS["UE4SS"]] + [rels[r][:len(here)] + "UE4SS.log"]
         break
-    notes = []
     if "MelonLoader" in loaders and any(x.startswith("BepInEx") for x in loaders):
         notes.append("BepInEx and MelonLoader are both installed: both can load through winhttp.dll "
                      "(MelonLoader's default since 0.7.4), so one overwrites the other. Keep one.")

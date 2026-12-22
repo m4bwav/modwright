@@ -41,6 +41,13 @@ Noisy: general web search for loader status (old Thunderstore mirrors). nexusmod
 
 ## Findings log
 
+### R-20261222-1 · 2026-12-22 · Web games in a desktop shell: Electron and NW.js markers
+- Summary: `scan` answered "unknown" for every Electron and NW.js game. Electron loads `resources/app.asar`, then `resources/app/`; asar integrity is off by default and stops a changed archive when on. NW.js games ship loose files with `package.json`, a `package.nw` zip, or that zip appended to the exe, so `nw.dll` or `nw.pak` is the marker that always works (MACX looks for `nw.exe` and misses renamed games). An Electron app below the install root may be only a launcher, so scan says so and does not call it the engine. SteamDB notes that a Construct game packed in `package.nw` cannot be told from any other NW.js game.
+- Track: subject, tooling
+- Sources: https://github.com/ishandutta2007/MACX, https://github.com/electron/electron/blob/main/docs/tutorial/application-distribution.md, https://github.com/electron/electron/blob/main/docs/tutorial/fuses.md, https://docs.nwjs.io/For%20Users/Package%20and%20Distribute/, https://github.com/SteamDatabase/FileDetectionRuleSets, https://github.com/CCDirectLink/CCLoader
+- Magnitude: 0.3
+- Applied: next release
+
 ### R-20261221-1 · 2026-12-21 · Anti-cheats the scan did not know
 - Summary: SteamDB's detection rules (MIT, last changed 2026-08-03) list anti-cheats and file names missing from mw.py: EA AntiCheat, Ricochet (`Randgrid.sys`), AntiCheatExpert, BlackCipher, HackShield, TenProtect, NetEase, Anybrain, FredaikisAntiCheat, and further names for Easy Anti-Cheat, BattlEye, EQU8, GameGuard, PunkBuster and XIGNCODE3. A game carrying only those scanned as clean, the one mistake here that can cost the owner an account. One rule left out: `Cerebro.dll` for Anybrain, too common a name.
 - Track: subject, testing
