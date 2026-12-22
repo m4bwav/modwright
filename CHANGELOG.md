@@ -2,6 +2,10 @@
 
 Reasons cite [RESEARCH.md](RESEARCH.md) (`R-`), [LEARNINGS.md](LEARNINGS.md) (`L-`) and [TESTS.md](TESTS.md) (`T-`).
 
+## 0.2.10 (2026-12-22)
+- `mw.py scan` names Electron and NW.js games, says whether their code is loose or packed, and suggests a mod route; before, both scanned as "unknown". A shell below the install root is reported in a note as a possible launcher or tool. Because: R-20261222-1.
+- `mw.py source-align` reads maps whose quoted values contain `//` (a web address, a disabled output). It cut the text there, lost the rest of the map and reported 0 props checked with exit 0. Because: a map that is half read looks like a clean one.
+
 ## 0.2.9 (2026-12-21)
 - `mw.py scan` stops at more anti-cheats: EA AntiCheat, Ricochet, AntiCheatExpert, BlackCipher, HackShield, TenProtect, NetEase, Anybrain and FredaikisAntiCheat, and more file names for Easy Anti-Cheat, BattlEye, EQU8, GameGuard, PunkBuster and XIGNCODE3. Before, a game with any of these scanned as clean (exit 0). Because: R-20261221-1.
 - `mw.py scan` finds UE4SS where it is really installed (beside the shipping exe, both the 4.0 `ue4ss` folder and the old layout) and gives the path of its log; it looked only at the install root. It also warns when BepInEx and MelonLoader are both present. Because: R-20261221-2.
