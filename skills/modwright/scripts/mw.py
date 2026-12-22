@@ -83,7 +83,9 @@ def _entries(root, depth=4):
     names, rels = set(), {}
     for dirpath, dirs, files in os.walk(root):
         rel = Path(dirpath).relative_to(root)
-        if len(rel.parts) >= depth:
+        # a macOS bundle puts its files three folders deeper (X.app/Contents/Resources)
+        bundle = rel.as_posix().split("/")[0].lower().endswith(".app")
+        if len(rel.parts) >= depth + 3 * bundle:
             dirs[:] = []
         for n in dirs + files:
             names.add(n.lower())
@@ -91,31 +93,43 @@ def _entries(root, depth=4):
     return names, rels
 
 
-def _web_wrapper(names, rels):
+def _web_wrapper(rels):
     """(engine, runtime, notes) for a game that is a web page in a desktop shell. Ask only after the real
     engines: a native game may ship an Electron launcher, and RPG Maker MV runs on NW.js.
     harvestwright: ishandutta2007-macx https://github.com/ishandutta2007/MACX tier - 2026-12-22
     Layouts: Electron's application-distribution page; NW.js's Package and Distribute page; the nw.dll and
-    nw.pak file names also in SteamDatabase/FileDetectionRuleSets."""
-    # the app sits at the install root, or in a macOS bundle there; deeper it may be only a launcher
-    here = r"(?:[^/]+\.app/contents/)?resources/"
-    if any(re.fullmatch(here + r"app\.asar", r) for r in rels):  # Electron looks for app.asar first, then app/
-        return "Electron", "app.asar", [
-            "Electron checks app.asar against a hash when the developer turned asar integrity on; if a repacked "
-            "archive makes the game quit at start, restore the backup and stop. Never patch the exe's fuses."]
-    if any(re.fullmatch(here + r"app/package\.json", r) for r in rels):
-        return "Electron", "app folder", []
-    shell = ("nw.dll", "nw.pak", "nw_100_percent.pak", "libnw.so", "package.nw", "app.nw")
-    nw = min((r for r in rels if r.rsplit("/", 1)[-1] in shell), key=lambda r: (r.count("/"), r), default=None)
-    if nw:
-        at = nw[:nw.rfind("/") + 1]  # package.nw and app.nw may be a zip or a plain folder of that name
-        loose = any(at + p + "package.json" in rels for p in ("", "package.nw/", "app.nw/"))
-        return "NW.js", "app folder" if loose else "package.nw", []
-    deep = sorted(r for r in rels if re.search(r"(^|/)resources/app(\.asar|/package\.json)$", r))
+    nw.pak file names also in SteamDatabase/FileDetectionRuleSets.
+    Only a shell at the install root (or in a macOS bundle there) is called the engine. In a subfolder it may be
+    a launcher, a map editor or a test fixture, and file names cannot tell: that gets a note."""
+    res = r"((?:(?:[^/]+\.app/)?contents/)?resources/)"
+    nw = r"(nw\.dll|nw\.pak|nw_100_percent\.pak|(?:lib/)?libnw\.so|package\.nw|app\.nw)"
+    for r in sorted(rels):
+        asar, loose = re.fullmatch(res + r"app\.asar", r), re.fullmatch(res + r"app/package\.json", r)
+        shell = re.fullmatch(res + "?" + nw, r)
+        if asar or loose:  # sorted, so app.asar comes before app/, the order Electron looks for them
+            engine, runtime = "Electron", "app.asar" if asar else "app folder"
+        elif shell:  # package.nw and app.nw may be a zip or a plain folder of that name
+            at = shell.group(1) or ""
+            engine, runtime = "NW.js", "app folder" if any(
+                at + p + "package.json" in rels for p in ("", "package.nw/", "app.nw/")) else "package.nw"
+        else:
+            continue
+        notes = []
+        if runtime == "app.asar":
+            notes.append("Electron checks app.asar against a hash when the developer turned asar integrity on; if a "
+                         "repacked archive makes the game quit at start, restore the backup and stop. Never patch the "
+                         "exe's fuses.")
+        exe = next((x for x in sorted(rels) if re.fullmatch(r"(?!.*(redist|node_modules|resources)).+/[^/]+\.exe", x)), None)
+        if exe:
+            notes.append(f"{engine} may be only the launcher here: there is another program at {rels[exe]}. "
+                         "If that is the game, scan its folder.")
+        return engine, runtime, notes
+    deep = min((m for r in rels for m in [re.fullmatch(r"(.+/)(resources/app(?:\.asar|/package\.json)|" + nw + ")", r)]
+                if m), key=lambda m: (m.group(1).count("/"), m.group(0)), default=None)
     if deep:
-        sub = rels[deep[0]][:deep[0].index("resources/app")]
-        return "unknown", None, [f"Electron app in {sub}: the game itself or only its launcher. "
-                                 "If the game's exe is in there, scan that folder."]
+        kind = "Electron" if deep.group(2).startswith("resources/app") else "NW.js"
+        return "unknown", None, [f"{kind} app in {rels[deep.group(0)][:len(deep.group(1))]}: the game itself, or only "
+                                 "a launcher or tool. If the game's exe is in there, scan that folder."]
     return "unknown", None, []
 
 
@@ -155,7 +169,7 @@ def scan(install):
     elif has(".minecraft") or (ext(".jar") and has("versions")):
         engine = "Minecraft"
     else:
-        engine, runtime, notes = _web_wrapper(names, rels)
+        engine, runtime, notes = _web_wrapper(rels)
 
     anticheat = sorted({v for k, v in ANTICHEAT.items() if has(k)}
                        | {v for k, v in ANTICHEAT_PREFIX.items() if any(n.startswith(k) for n in names)}
