@@ -72,6 +72,10 @@ RECOMMEND = {
     ("Ren'Py", None): "unrpa/unrpyc, game/ overrides",
     ("RPG Maker MV/MZ", None): "js/plugins",
     ("Source", None): "addons/ or VPK",
+    ("Electron", "app folder"): "the game's own mod folder if it has one, else edit a backed-up copy of resources/app",
+    ("Electron", "app.asar"): "the game's own mod folder if it has one, else @electron/asar extract, edit and pack a copy",
+    ("NW.js", "app folder"): "the game's own mod loader if it has one (CrossCode: CCLoader), else edit the loose files",
+    ("NW.js", "package.nw"): "the game's own mod loader if it has one, else unzip a copy of package.nw (or of the zip appended to the exe)",
 }
 
 
@@ -79,12 +83,54 @@ def _entries(root, depth=4):
     names, rels = set(), {}
     for dirpath, dirs, files in os.walk(root):
         rel = Path(dirpath).relative_to(root)
-        if len(rel.parts) >= depth:
+        # a macOS bundle puts its files three folders deeper (X.app/Contents/Resources)
+        bundle = rel.as_posix().split("/")[0].lower().endswith(".app")
+        if len(rel.parts) >= depth + 3 * bundle:
             dirs[:] = []
         for n in dirs + files:
             names.add(n.lower())
             rels[(rel / n).as_posix().lower()] = (rel / n).as_posix()
     return names, rels
+
+
+def _web_wrapper(rels):
+    """(engine, runtime, notes) for a game that is a web page in a desktop shell. Ask only after the real
+    engines: a native game may ship an Electron launcher, and RPG Maker MV runs on NW.js.
+    harvestwright: ishandutta2007-macx https://github.com/ishandutta2007/MACX tier - 2026-12-22
+    Layouts: Electron's application-distribution page; NW.js's Package and Distribute page; the nw.dll and
+    nw.pak file names also in SteamDatabase/FileDetectionRuleSets.
+    Only a shell at the install root (or in a macOS bundle there) is called the engine. In a subfolder it may be
+    a launcher, a map editor or a test fixture, and file names cannot tell: that gets a note."""
+    res = r"((?:(?:[^/]+\.app/)?contents/)?resources/)"
+    nw = r"(nw\.dll|nw\.pak|nw_100_percent\.pak|(?:lib/)?libnw\.so|package\.nw|app\.nw)"
+    for r in sorted(rels):
+        asar, loose = re.fullmatch(res + r"app\.asar", r), re.fullmatch(res + r"app/package\.json", r)
+        shell = re.fullmatch(res + "?" + nw, r)
+        if asar or loose:  # sorted, so app.asar comes before app/, the order Electron looks for them
+            engine, runtime = "Electron", "app.asar" if asar else "app folder"
+        elif shell:  # package.nw and app.nw may be a zip or a plain folder of that name
+            at = shell.group(1) or ""
+            engine, runtime = "NW.js", "app folder" if any(
+                at + p + "package.json" in rels for p in ("", "package.nw/", "app.nw/")) else "package.nw"
+        else:
+            continue
+        notes = []
+        if runtime == "app.asar":
+            notes.append("Electron checks app.asar against a hash when the developer turned asar integrity on; if a "
+                         "repacked archive makes the game quit at start, restore the backup and stop. Never patch the "
+                         "exe's fuses.")
+        exe = next((x for x in sorted(rels) if re.fullmatch(r"(?!.*(redist|node_modules|resources)).+/[^/]+\.exe", x)), None)
+        if exe:
+            notes.append(f"{engine} may be only the launcher here: there is another program at {rels[exe]}. "
+                         "If that is the game, scan its folder.")
+        return engine, runtime, notes
+    deep = min((m for r in rels for m in [re.fullmatch(r"(.+/)(resources/app(?:\.asar|/package\.json)|" + nw + ")", r)]
+                if m), key=lambda m: (m.group(1).count("/"), m.group(0)), default=None)
+    if deep:
+        kind = "Electron" if deep.group(2).startswith("resources/app") else "NW.js"
+        return "unknown", None, [f"{kind} app in {rels[deep.group(0)][:len(deep.group(1))]}: the game itself, or only "
+                                 "a launcher or tool. If the game's exe is in there, scan that folder."]
+    return "unknown", None, []
 
 
 def scan(install):
@@ -97,7 +143,7 @@ def scan(install):
     def ext(*e):
         return any(n.endswith(e) for n in names)
 
-    engine, runtime = "unknown", None
+    engine, runtime, notes = "unknown", None, []
     if has("unityplayer.dll") or any(r.endswith("_data") and "/" not in r for r in rels):
         engine = "Unity"
         if has("gameassembly.dll") or has("global-metadata.dat"):
@@ -122,6 +168,8 @@ def scan(install):
         engine = "XNA/FNA/MonoGame"
     elif has(".minecraft") or (ext(".jar") and has("versions")):
         engine = "Minecraft"
+    else:
+        engine, runtime, notes = _web_wrapper(rels)
 
     anticheat = sorted({v for k, v in ANTICHEAT.items() if has(k)}
                        | {v for k, v in ANTICHEAT_PREFIX.items() if any(n.startswith(k) for n in names)}
@@ -141,7 +189,6 @@ def scan(install):
             loaders.append("UE4SS")
         logs = [x for x in logs if x != LOGS["UE4SS"]] + [rels[r][:len(here)] + "UE4SS.log"]
         break
-    notes = []
     if "MelonLoader" in loaders and any(x.startswith("BepInEx") for x in loaders):
         notes.append("BepInEx and MelonLoader are both installed: both can load through winhttp.dll "
                      "(MelonLoader's default since 0.7.4), so one overwrites the other. Keep one.")

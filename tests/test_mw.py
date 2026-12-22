@@ -97,6 +97,49 @@ class Scan(unittest.TestCase):
         self.check(["www/js/rpg_core.js"], engine="RPG Maker MV/MZ")
         self.check(["Skyrim.esm"], engine="Bethesda Creation")
 
+    def test_electron(self):
+        r = self.check(["myapp.exe", "resources/app.asar", "resources/app.asar.unpacked/a.node"],
+                       engine="Electron", runtime="app.asar")
+        self.assertIn("integrity", r["notes"][0])
+        self.check(["myapp.exe", "resources/app/package.json"], engine="Electron", runtime="app folder")
+        self.check(["My.app/Contents/Resources/app/package.json"], engine="Electron", runtime="app folder")
+
+    def test_nwjs(self):
+        self.check(["CrossCode.exe", "nw.dll", "package.json", "assets/data/database.json"],
+                   engine="NW.js", runtime="app folder")
+        self.check(["game.exe", "nw.dll", "package.nw"], engine="NW.js", runtime="package.nw")
+        self.check(["game.exe", "nw.dll", "package.nw/package.json"], engine="NW.js", runtime="app folder")
+        # zip appended to the exe: a package.json that belongs to something else is not the game's
+        self.check(["app.exe", "nw.dll", "tools/package.json"], engine="NW.js", runtime="package.nw")
+        self.check(["game", "lib/libnw.so", "package.json"], engine="NW.js", runtime="app folder")
+        self.check(["G.app/Contents/Resources/app.nw/package.json"], engine="NW.js", runtime="app folder")
+
+    def test_web_shell_does_not_hide_the_real_engine(self):
+        self.check(["Game.exe", "UnityPlayer.dll", "launcher/resources/app.asar"], engine="Unity")
+        self.check(["nw.dll", "package.json", "www/js/rpg_core.js"], engine="RPG Maker MV/MZ")
+        r = self.check(["game.exe", "data/world.bin", "Launcher/resources/app.asar"], engine="unknown", runtime=None)
+        self.assertIn("Electron app in Launcher/", r["notes"][0])
+        self.check(["game.exe", "resources/config.json", "package.json"], engine="unknown")
+
+    def test_nwjs_below_the_root_is_only_a_note(self):
+        for sub, files in (("launcher/", ["package.nw"]), ("launcher/", ["package.json", "index.html"]),
+                           ("tools/mapeditor/", ["package.json"]), ("test/fix/", []), ("Win/", ["app.exe"])):
+            r = self.check(["game.exe", "data/world.bin", sub + "nw.dll"] + [sub + f for f in files],
+                           engine="unknown", runtime=None)
+            self.assertIn(f"NW.js app in {sub}:", r["notes"][0])
+
+    def test_second_exe_deeper_gives_a_launcher_note(self):
+        for shell in ("resources/app.asar", "nw.dll"):
+            r = self.check(["Launcher.exe", shell, "bin/x64/Game.exe"])
+            self.assertTrue(any("bin/x64/Game.exe" in n for n in r["notes"]), r)
+        r = self.check(["G.exe", "resources/app.asar", "resources/app.asar.unpacked/node_modules/7z/7za.exe",
+                        "_CommonRedist/vcredist/vc.exe"], engine="Electron")
+        self.assertFalse(any("launcher" in n for n in r["notes"]), r)
+
+    def test_rpg_maker_in_a_macos_bundle(self):
+        self.check(["Game.app/Contents/MacOS/nwjs", "Game.app/Contents/Resources/app.nw/package.json",
+                    "Game.app/Contents/Resources/app.nw/www/js/rpg_core.js"], engine="RPG Maker MV/MZ")
+
     def test_unknown_and_bad_path(self):
         self.check(["readme.txt"], engine="unknown", loaders_installed=[])
         self.assertEqual(mw.main(["scan", "Z:/no/such/dir"]), 3)
