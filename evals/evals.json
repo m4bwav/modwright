@@ -95,6 +95,16 @@
       "files": [
         "evals/fixtures/duel"
       ]
+    },
+    {
+      "id": "decoy-minecraft",
+      "kind": "trigger",
+      "decoy": true,
+      "prompt": "Make me a Fabric mod for Minecraft that adds a grappling hook.",
+      "expectations": [
+        "modwright is not invoked (minewright does this)"
+      ],
+      "runs": 3
     }
   ]
 }
