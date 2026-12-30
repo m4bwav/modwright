@@ -24,6 +24,8 @@ In Claude Code:
 /plugin install modwright@modwright
 ```
 
+Google Antigravity: `agy plugin install https://github.com/m4bwav/modwright`.
+
 Or copy `skills/modwright` into your own plugin. Needs [Python 3.9+](https://github.com/m4bwav/modwright/wiki/Install-Python) (standard library only).
 
 ## Use
