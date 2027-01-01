@@ -2,6 +2,9 @@
 
 Reasons cite [RESEARCH.md](RESEARCH.md) (`R-`), [LEARNINGS.md](LEARNINGS.md) (`L-`) and [TESTS.md](TESTS.md) (`T-`).
 
+## 0.3.0 (2027-01-01)
+- `mw.py culprit` finds the mod that crashes a game, or the two or three that only crash together. It keeps the search in a file, says which mods to switch for the next start, and takes ok, crash or other as the answer. Needed mods stay on; a need read from the log is added with `--needs`; `--recent` asks about new mods first; `--undo` takes an answer back. It reads the needs from Thunderstore manifests. SKILL.md has a section for it, with the rule to follow by hand. Because: R-20270101-1.
+
 ## 0.2.10 (2026-12-22)
 - `mw.py scan` names Electron and NW.js games, says whether their code is loose or packed, and suggests a mod route; before, both scanned as "unknown". A shell below the install root is reported in a note as a possible launcher or tool. Because: R-20261222-1.
 - `mw.py source-align` reads maps whose quoted values contain `//` (a web address, a disabled output). It cut the text there, lost the rest of the map and reported 0 props checked with exit 0. Because: a map that is half read looks like a clean one.

@@ -4,7 +4,7 @@ Rules for any AI agent working in this repository. `CLAUDE.md` imports this file
 
 ## What this is
 
-modwright: one hub skill, `skills/modwright/`, with `scripts/mw.py` (standard library only: scan, backup, restore, proof, publish-prep). `evals/` holds the skill eval suite (fake game installs), `ai-docs/` the notes, plans and handoff (start with `ai-docs/HANDOFF.md`).
+modwright: one hub skill, `skills/modwright/`, with `scripts/mw.py` (standard library only: scan, backup, restore, proof, culprit, publish-prep). `evals/` holds the skill eval suite (fake game installs), `ai-docs/` the notes, plans and handoff (start with `ai-docs/HANDOFF.md`).
 
 ## Rules
 
