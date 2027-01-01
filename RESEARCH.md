@@ -41,6 +41,13 @@ Noisy: general web search for loader status (old Thunderstore mirrors). nexusmod
 
 ## Findings log
 
+### R-20270101-1 · 2027-01-01 · Which mod crashes the game: count the starts, and mind the pair
+- Summary: a person starts the game, so starts are the cost. Simulated on the real mod lists of 25 public Minecraft modpacks (15 to 288 mods, needs from their metadata), 20 draws each, with one guilty mod or a pair that only crashes together. Trying the halves alone, needed mods kept on, names the right mod in 5 to 8 starts when one is guilty; of a pair it names an innocent mod in 83 to 95% of the draws, since both halves run. One mod off at a time takes 18, 46 and 97 starts (lists up to 50, 120, 400) and fails in a fifth of the draws, when a library is guilty. Delta debugging without the needs takes hundreds. Searching for the shortest start of the list that still crashes, with every mod behind what it needs, names one guilty mod after 6, 7 and 9 starts and the whole pair after 13, 16 and 19, right every time. By hand, for things that need nothing of each other: half of the suspects off and all else on found a guilty one in all of 4,000 draws with a pair; half on and all else off in 12%. A crash that shows in only half of the starts misleads the search (15 other lists): with four starts per answer the game ran again in 94 to 100%, with one in 50 to 67%. A need that nobody declared and no log names stops the search after five starts without an answer.
+- Track: subject, tooling
+- Sources: Andreas Zeller, Why Programs Fail, 2nd ed., chapters 5 and 13 (the idea of halving a failing set); https://docs.modrinth.com/api/ (mod lists); https://code.visualstudio.com/blogs/2021/02/16/extension-bisect (first start with everything off)
+- Magnitude: 0.4
+- Applied: 0.3.0. Simulated only; not yet used on a crashing game.
+
 ### R-20261222-1 · 2026-12-22 · Web games in a desktop shell: Electron and NW.js markers
 - Summary: `scan` answered "unknown" for every Electron and NW.js game. Electron loads `resources/app.asar`, then `resources/app/`; asar integrity is off by default and stops a changed archive when on. NW.js games ship loose files with `package.json`, a `package.nw` zip, or that zip appended to the exe, so `nw.dll` or `nw.pak` is the marker that always works (MACX looks for `nw.exe` and misses renamed games). Either shell below the install root may be a launcher, a map editor or a test fixture, and file names cannot tell, so scan says so and does not call it the engine. SteamDB notes that a Construct game packed in `package.nw` cannot be told from any other NW.js game.
 - Track: subject, tooling

@@ -37,6 +37,7 @@ python skills/modwright/scripts/mw.py scan "C:/Games/MyGame" [--json]
 python skills/modwright/scripts/mw.py backup backups/1 "C:/Users/me/AppData/LocalLow/Co/Game" --build 123456
 python skills/modwright/scripts/mw.py restore backups/1 --verify
 python skills/modwright/scripts/mw.py proof "C:/Games/MyGame" --mod CoolMod [--log path/to/loader.log]
+python skills/modwright/scripts/mw.py culprit search.json --from "C:/Games/MyGame/BepInEx/plugins" --recent CoolMod   # then: culprit search.json --answer ok|crash|other
 python skills/modwright/scripts/mw.py publish-prep thunderstore mymod --version 1.0.0 --title CoolMod
 python skills/modwright/scripts/mw.py publish-prep workshop mymod --appid 480 --changenote "First" --visibility 2
 ```

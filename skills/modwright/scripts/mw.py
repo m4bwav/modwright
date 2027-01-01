@@ -6,6 +6,7 @@
   mw.py restore <backup> [--verify]                 copy back (or only check hashes)
   mw.py proof <install> --mod NAME [--log FILE]     loader log: loaded / errored / not-seen
   mw.py publish-prep workshop|thunderstore <dir> ... write the upload file; never uploads
+  mw.py culprit <state.json> --mods LIST|--from DIR which mod, or pair, crashes the game; then --answer ok|crash|other
   mw.py source-align <map.vmf> --models DIR         Source props vs the clip brushes under them
 Exit codes: 0 ok, 1 check failed (proof not loaded, hash mismatch, prop misaligned), 2 anti-cheat present
 (stop gate), 3 bad path or input.
@@ -543,6 +544,14 @@ def main(argv=None):
     g.add_argument("spec", help="JSON: addon, title, category, fps, npcs[{class, name, frames, health, speed, damage, ...}]")
     g.add_argument("out", help="addon folder to write (garrysmod/addons/<name> to test locally)")
     g.add_argument("--clean", action="store_true", help="delete the addon folder first")
+    c = sub.add_parser("culprit", help="which mod crashes the game, or which two together: one game start at a time")
+    c.add_argument("state", help="file that keeps the search; the same one for every answer")
+    c.add_argument("--mods", help="text file, one mod per line; `Mod <- Needed; Needed` when it needs others")
+    c.add_argument("--from", dest="folder", help="mod folder instead of a list (BepInEx/plugins: needs are read from each manifest.json)")
+    c.add_argument("--recent", action="append", default=[], metavar="MOD", help="mod added or updated since the game last ran (repeatable): asked about first")
+    c.add_argument("--answer", choices=["ok", "crash", "other"], help="how the last start went")
+    c.add_argument("--needs", action="append", default=[], metavar='"MOD <- NEEDED"', help="a need the list did not have, found in the log")
+    c.add_argument("--undo", action="store_true", help="take the last answer back")
     al = sub.add_parser("source-align", help="Source maps: do props slope the same way as the clips under them?")
     al.add_argument("vmf")
     al.add_argument("--models", action="append", required=True,
@@ -558,6 +567,10 @@ def main(argv=None):
             import gmod_sprite
             res = gmod_sprite.build(a.spec, a.out, a.clean)
             return _out(res, 0 if res["ok"] else 1)
+        if a.cmd == "culprit":
+            sys.path.insert(0, str(Path(__file__).parent))
+            import culprit
+            return _out(culprit.culprit(a.state, a.mods, a.folder, a.recent, a.answer, a.needs, a.undo), 0)
         if a.cmd == "backup":
             return _out(backup(a.out, a.paths, a.build), 0)
         if a.cmd == "restore":
